@@ -149,6 +149,8 @@ public partial class SetupWindow : Window
         On(HideNow, vex.ToggleHidden);
 #if !LITE
         On(ForgetNow, vex.ForgetChat);
+        // Opens over Setup (no need to close it): the window's made after Setup went modal, so it isn't disabled.
+        WrappedNow.Click += (_, _) => Services.Wrapped.Preview();
 #endif
         // The chat can't be used while this modal window is up, so close first and open it once we're gone.
         ChatNow.Click += (_, _) => { Closed += (_, _) => vex.OpenChat(); Close(); };
@@ -347,7 +349,7 @@ public partial class SetupWindow : Window
     void LiteLayout()
     {
         foreach (var e in new UIElement[] { WorkPart, NotesTab, WatchTab, ClaudeHooks, ClaudeNote, CodingAtLaptop, CodingForClaude, CodingNote,
-                                            TomTomLabel, TomTomKey, ForgetNow, OpenMemory, OpenChats, OpenCrashLog, HomeDaysTab,
+                                            TomTomLabel, TomTomKey, ForgetNow, WrappedNow, OpenMemory, OpenChats, OpenCrashLog, HomeDaysTab,
                                             SelfEditTab, MemoryPart })
             e.Visibility = Visibility.Collapsed;
         IntroNote.Text = "I live on your taskbar, keep out of the way and nudge you about breaks, water, lunch and meetings. " +

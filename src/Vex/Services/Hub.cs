@@ -121,9 +121,15 @@ public static class Hub
         Lifeline.Tick();
         Diary.Tick();
         Curiosity.Tick();
+        YearTally.NoteToday(Store.State.Coffees, Calendar.Today);   // today's counts, kept past midnight for the Wrapped
+        Wrapped.Tick();
     }
 
-    public static void Stop() => Activity.Flush();
+    public static void Stop()
+    {
+        Activity.Flush();
+        YearTally.NoteToday(Store.State.Coffees, Calendar.Today);   // a coffee clicked just before quitting still counts
+    }
 
     static void WelcomeBack(TimeSpan away)
     {
@@ -317,6 +323,8 @@ public static class Hub
         [[show: id]]              performs one of your own animations when {who} asks to see it ("go on, juggle", "show me
                                   your daemon"). Ids: {VexWindow.ShowableIds}. Ones that need the chat
                                   out of the way happen once it's closed, so say so. Only when asked; one at a time.
+        [[wrapped: show]]         when {who} asks to see their Wrapped (your year-in-review of them): opens this year's
+                                  if it's been made (it comes on its own on {Store.Config.WrappedDay} {CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(Math.Clamp(Store.Config.WrappedMonth, 1, 12))}), else a preview of the year so far.
         {(Commute.CanCheck ? "[[traffic: now]]          checks the drive home right now and tells " + who + " in a bubble\n" : "")}{(Workshop.Enabled ? WorkshopHelp(who) : "")}Only act when {who} asks or clearly implies it. Never mention this syntax; Vex's app hides it and confirms.
 
         You're learning {who}'s work, so keep your pages organised as a knowledge base: "Projects", "People",
@@ -459,6 +467,9 @@ public static class Hub
             case "show":
                 // One of his own animations, on request (VexSkills.cs); it may wait for the chat to close.
                 return Vex.Show(arg);
+            case "wrapped":
+                // The year-in-review (Wrapped.cs): this year's if made, else a preview. Only opens a window of local data.
+                return Wrapped.ShowFromChat();
             default:
                 return $"✗ Unknown action: {action}";
         }

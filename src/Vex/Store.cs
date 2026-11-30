@@ -280,6 +280,22 @@ public class VexConfig
     /// <summary>Push to origin after an approved commit.</summary>
     public bool WorkshopPush { get; set; } = true;
     public double WorkshopTimeoutMinutes { get; set; } = 45;
+
+#if !LITE
+    // Vex Wrapped: a year-in-review once a year (Services/Wrapped.cs).
+    /// <summary>Put together and offer the yearly Wrapped. Off: it never comes by itself (Setup's preview still works).</summary>
+    public bool Wrapped { get; set; } = true;
+    /// <summary>The day it's made each year (20 December by default); offered the first time you're at the desk on or after it.</summary>
+    public int WrappedMonth { get; set; } = 12;
+    public int WrappedDay { get; set; } = 20;
+    /// <summary>Away from that day on (Christmas, leave)? It's still offered up to this many days later, then let go until next year.</summary>
+    public int WrappedLateDays { get; set; } = 21;
+    /// <summary>
+    /// Have Claude write the remarks, projects and closing line (one background call, like the diary's). Off: the
+    /// numbers are the same and the lines are his own canned ones, and nothing about it leaves the PC.
+    /// </summary>
+    public bool WrappedUseClaude { get; set; } = true;
+#endif
     /// <summary>Full-screen apps that are just work (remote desktops, VMs): don't hide or go quiet for these.</summary>
     public List<string> FullScreenIsWork { get; set; } = new() { "mstsc", "msrdc", "vmconnect", "CDViewer", "wfica32", "vmware", "VirtualBoxVM" };
 
@@ -401,6 +417,8 @@ public class VexState
     /// Kept here, not in memory, so a restart overnight doesn't wake him. Not cleared at midnight: the night spans it.
     /// </summary>
     public DateTime? NightUntil { get; set; }
+    /// <summary>The last year whose Wrapped has been offered (Services/Wrapped.cs), so it's once a year. Previews don't count.</summary>
+    public int WrappedShownYear { get; set; }
     /// <summary>Journal checkboxes paired with items on the Lab Notebook's To-Do list (Services/Notebook.cs, TodoListMirror).</summary>
 #if !LITE
     public List<Services.TodoLink> TodoLinks { get; set; } = new();

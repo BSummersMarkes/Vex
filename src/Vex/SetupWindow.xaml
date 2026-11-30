@@ -187,6 +187,8 @@
                             <Button x:Name="HideNow"/>
                             <Button x:Name="ChatNow" Content="Chat"/>
                             <Button x:Name="ForgetNow" Content="Forget today's chat"/>
+                            <Button x:Name="WrappedNow" Content="Preview my Wrapped"
+                                    ToolTip="Your year so far, wrapped, in a window of cards. Takes a minute. Doesn't count as the real one (that comes on 20 December) and isn't saved."/>
                         </WrapPanel>
                         <TextBlock x:Name="RightNowNote" Style="{StaticResource Note}"
                                    Text="These happen straight away. Chat closes this window first (without saving)."/>

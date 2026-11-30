@@ -83,9 +83,20 @@ public class Nudges
         return s;
     }
 
-    void Acted(string type) { var s = Stat(type); s.Acted++; s.Factor = Math.Max(0.8, s.Factor * 0.9); Store.SaveState(); }
-    void Dismissed(string type) { var s = Stat(type); s.Dismissed++; s.Factor = Math.Min(2.5, s.Factor * 1.25); Store.SaveState(); }
-    void Ignored(string type) { var s = Stat(type); s.Ignored++; s.Factor = Math.Min(2.5, s.Factor * 1.08); Store.SaveState(); }
+    void Acted(string type) { var s = Stat(type); s.Acted++; s.Factor = Math.Max(0.8, s.Factor * 0.9); Store.SaveState(); Tally(type, "done"); }
+    void Dismissed(string type) { var s = Stat(type); s.Dismissed++; s.Factor = Math.Min(2.5, s.Factor * 1.25); Store.SaveState(); Tally(type, "skipped"); }
+    void Ignored(string type) { var s = Stat(type); s.Ignored++; s.Factor = Math.Min(2.5, s.Factor * 1.08); Store.SaveState(); Tally(type, "ignored"); }
+
+    /// <summary>
+    /// Day-by-day history of how each nudge was answered, for the yearly Wrapped (YearTally.cs). Separate from the
+    /// stats above, which only steer timing. "Later" / "Not now" count as skipped here but leave the timing alone.
+    /// </summary>
+    static void Tally(string type, string how)
+    {
+#if !LITE
+        YearTally.Nudge(type, how);
+#endif
+    }
 
     TimeSpan Every(string type, double minutes) => TimeSpan.FromMinutes(minutes * Stat(type).Factor);
 
@@ -95,7 +106,7 @@ public class Nudges
     {
         var n = new Nudge { Type = type, Text = text, OnTimeout = () => Ignored(type), PendingKey = key ?? type };
         n.Buttons.Add((doneLabel, () => { Acted(type); onDone?.Invoke(); }));
-        n.Buttons.Add(("Later", () => last[type] = DateTime.Now - Every(type, Interval(type)) + TimeSpan.FromMinutes(snoozeMinutes)));
+        n.Buttons.Add(("Later", () => { last[type] = DateTime.Now - Every(type, Interval(type)) + TimeSpan.FromMinutes(snoozeMinutes); Tally(type, "skipped"); }));
         n.Buttons.Add(("✕", () => Dismissed(type)));
         return n;
     }
@@ -139,6 +150,7 @@ public class Nudges
 #if !LITE
             "clockin" => ClockInNudge(p.Text),
             "clockout" => ClockOutNudge(p.Text),
+            "wrapped" when int.TryParse(Arg("year"), out var year) => Wrapped.Notice(year),
 #endif
             _ => null,
         };
@@ -265,7 +277,7 @@ public class Nudges
     }
 
     /// <summary>Puts a nudge off for a few minutes rather than its full interval.</summary>
-    void Snooze(string type, double minutes) => last[type] = DateTime.Now - Every(type, Interval(type)) + TimeSpan.FromMinutes(minutes);
+    void Snooze(string type, double minutes) { last[type] = DateTime.Now - Every(type, Interval(type)) + TimeSpan.FromMinutes(minutes); Tally(type, "skipped"); }
 
     Nudge? Eyes(DateTime now)
     {
@@ -320,10 +332,11 @@ public class Nudges
     /// <summary>"Going" (Vex has lunch too) or "Had lunch" record it as today's lunch; "Not now" asks again in 25 minutes.</summary>
     Nudge LunchNudge(string text)
     {
-        var n = new Nudge { Type = "lunch", Text = text, StillValid = () => !Store.State.DoneToday.Contains("lunch") };
+        // OnTimeout only feeds Wrapped's history: lunch keeps its own fixed 25-minute cadence, so no timing stat.
+        var n = new Nudge { Type = "lunch", Text = text, StillValid = () => !Store.State.DoneToday.Contains("lunch"), OnTimeout = () => Tally("lunch", "ignored") };
         n.Buttons.Add(("Going", () => { Acted("lunch"); Hub.Presence.ConfirmBreak(lunch: true); Hub.Vex.StartLunch(); }));
         n.Buttons.Add(("Had lunch", () => { Acted("lunch"); Hub.Presence.ConfirmBreak(lunch: true); }));
-        n.Buttons.Add(("Not now", () => last["lunch"] = DateTime.Now));
+        n.Buttons.Add(("Not now", () => { last["lunch"] = DateTime.Now; Tally("lunch", "skipped"); }));
         n.Buttons.Add(("✕", () => { Dismissed("lunch"); MarkDone("lunch"); }));
         return n;
     }
