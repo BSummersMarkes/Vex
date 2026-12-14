@@ -18,6 +18,7 @@
     <AssemblyName>VexLite</AssemblyName>
     <RootNamespace>Vex</RootNamespace>
     <ApplicationManifest>..\Vex\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Vex\vex.ico</ApplicationIcon>
     <Product>Vex Lite</Product>
     <Version>0.1.0</Version>
     <EnableDefaultItems>false</EnableDefaultItems>

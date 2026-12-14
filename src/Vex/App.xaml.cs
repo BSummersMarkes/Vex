@@ -46,6 +46,8 @@ public partial class App : Application
         Services.Lifeline.Begin(restarted: e.Args.Contains("--restarted"));
 #endif
 
+        KeepLaunchersCurrent();
+
         vex = new VexWindow();
         vex.Show();
 
@@ -243,6 +245,54 @@ public partial class App : Application
         using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey);
         if (on) k.SetValue(RunName, $"\"{Native.ExePath}\"");
         else k.DeleteValue(RunName, throwOnMissingValue: false);
+    }
+
+    /// <summary>
+    /// Each start: if the startup entry is on but names another Vex.exe (the folder was moved or renamed, so Windows
+    /// quietly skips it), point it here; and keep a Start menu shortcut to this exe so he can be found and started
+    /// by hand. Only for the real Vex, not a test copy with its own VEX_DATA_DIR.
+    /// </summary>
+    static void KeepLaunchersCurrent()
+    {
+        if (Store.Dir != Store.DefaultDir) return;
+        var exe = Native.ExePath;
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (k?.GetValue(RunName) is string cur && !string.Equals(cur.Trim().Trim('"'), exe, StringComparison.OrdinalIgnoreCase))
+            {
+                k.SetValue(RunName, $"\"{exe}\"");
+                Store.Log($"Startup entry pointed at {cur}; now points at \"{exe}\".");
+            }
+        }
+        catch (Exception ex) { Store.Log($"Startup entry check failed: {ex.Message}"); }
+
+        try
+        {
+            var lnk = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), RunName + ".lnk");
+            // WScript.Shell through late binding, so it builds the same for Vex (net10) and Vex Lite (net48).
+            var shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null) return;
+            object shell = Activator.CreateInstance(shellType)!;
+            try
+            {
+                object sc = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { lnk })!;
+                var t = sc.GetType();
+                var target = t.InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, sc, null) as string;
+                var icon = t.InvokeMember("IconLocation", System.Reflection.BindingFlags.GetProperty, null, sc, null) as string;
+                var wantIcon = exe + ",0";   // his head, built into the exe (vex.ico)
+                if (System.IO.File.Exists(lnk) && string.Equals(target, exe, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(icon, wantIcon, StringComparison.OrdinalIgnoreCase)) return;
+                t.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { exe });
+                t.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { wantIcon });
+                t.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { System.IO.Path.GetDirectoryName(exe)! });
+                t.InvokeMember("Description", System.Reflection.BindingFlags.SetProperty, null, sc, new object[] { "Start " + RunName });
+                t.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, sc, null);
+                Store.Log($"Start menu shortcut {(string.IsNullOrEmpty(target) ? "made for" : string.Equals(target, exe, StringComparison.OrdinalIgnoreCase) ? "updated for" : $"moved from {target} to")} {exe}.");
+            }
+            finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); }
+        }
+        catch (Exception ex) { Store.Log($"Start menu shortcut failed: {ex.Message}"); }
     }
 
     /// <summary>Opens a file or folder in its usual app. Setup → Privacy → Your data uses it.</summary>
