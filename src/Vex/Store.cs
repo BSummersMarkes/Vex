@@ -139,6 +139,26 @@ public class VexConfig
     public double ClimbMinEdgePixels { get; set; } = 80;
     /// <summary>How fast he climbs, DIP per second (walking is WalkSpeed).</summary>
     public double ClimbSpeed { get; set; } = 55;
+    /// <summary>Roughly how long a jet pack flight lasts, in seconds (not counting strapping it on and putting it away).</summary>
+    public double JetpackSeconds { get; set; } = 6;
+    /// <summary>Chance (0–1) that a jet pack flight includes a loop-the-loop.</summary>
+    public double JetpackLoopChance { get; set; } = 0.5;
+    /// <summary>Furthest he flies to either side of where he took off, in DIP (always kept on his monitor and clear of the window you're in).</summary>
+    public double JetpackRange { get; set; } = 450;
+    /// <summary>Highest he flies above the taskbar, in DIP (lower if the window you're in is above him).</summary>
+    public double JetpackMaxHeight { get; set; } = 320;
+
+    // Falling (VexParachute.cs).
+    /// <summary>A small parachute on long falls (being dropped, or dropping off a window top). Off: he just falls, as before.</summary>
+    public bool Parachute { get; set; } = true;
+    /// <summary>Falls shorter than this (DIP, from where he starts to the taskbar) skip the parachute.</summary>
+    public double ParachuteMinDrop { get; set; } = 300;
+    /// <summary>How far (DIP) he falls before the parachute pops open.</summary>
+    public double ParachuteOpenAfter { get; set; } = 90;
+    /// <summary>How fast he drifts down under the parachute, DIP per second.</summary>
+    public double ParachuteSpeed { get; set; } = 85;
+    /// <summary>How far he sways under the parachute, in degrees either way.</summary>
+    public double ParachuteSway { get; set; } = 9;
 
     // Showing off on request ([[show: …]] in chat; VexSkills.cs).
     /// <summary>

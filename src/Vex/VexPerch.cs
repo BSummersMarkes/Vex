@@ -9,6 +9,7 @@ namespace Vex;
 /// (if nothing's covering that spot), then stands on that window: moves with it, strolls along it,
 /// and falls off if it closes, minimises, maximises, shrinks out from under him, or something covers him
 /// (landing with an unimpressed look rather than a remark). He can also get up there by climbing (VexClimb.cs).
+/// A long fall, either way, opens a parachute (VexParachute.cs).
 /// </summary>
 public partial class VexWindow
 {
@@ -25,7 +26,7 @@ public partial class VexWindow
         var p = at.Split(',');
         if (p.Length != 2 || !double.TryParse(p[0], out var px) || !double.TryParse(p[1], out var py)) return "use x,y";
         act = Act.None; perchHwnd = IntPtr.Zero; peeking = false; climb = null; landQuiet = landSlip = false;
-        x = px; y = py; vy = 0; flingVx = 0; bounces = 0; mode = Mode.Falling;
+        x = px; y = py; vy = 0; flingVx = 0; bounces = 0; mode = Mode.Falling; fallTopY = double.NaN;
         return "dropped";
     }
 
@@ -41,10 +42,13 @@ public partial class VexWindow
     void FallStep(Forms.Screen scr, double dt)
     {
         double prevY = y;
-        vy += 2600 * S * dt;
-        y += vy * dt;
-        x += flingVx * dt; flingVx *= Math.Pow(0.2, dt);
         var wa = scr.WorkingArea;
+        if (!ChuteStep(wa, dt))   // a long fall drifts down under a parachute instead (VexParachute.cs)
+        {
+            vy += 2600 * S * dt;
+            y += vy * dt;
+            x += flingVx * dt; flingVx *= Math.Pow(0.2, dt);
+        }
         x = Math.Clamp(x, wa.Left + BodyHalfW * S, wa.Right - BodyHalfW * S);
 
         // A window top below the taskbar's isn't somewhere to land: the taskbar catches him first.
@@ -55,7 +59,8 @@ public partial class VexWindow
     void Land(double top, IntPtr on, Native.RECT rect)
     {
         y = top;
-        if (vy > 900 * S && bounces < 2)
+        bool chuted = ChuteLands();   // came down under the parachute: no bounce, a soft landing and a smug look (VexParachute.cs)
+        if (!chuted && vy > 900 * S && bounces < 2)
         {
             // A little bounce first.
             vy = -vy * 0.3; bounces++; flingVx *= 0.5;
@@ -64,12 +69,13 @@ public partial class VexWindow
         }
         vy = 0; bounces = 0; mode = Mode.Idle; peeking = false;
         perchHwnd = on; perchRect = rect;
-        squashUntil = now + 0.2; squashAmp = 0.12;
+        squashUntil = now + 0.2; squashAmp = chuted ? 0.05 : 0.12;
         nextWander = now + 4;
         // He let go himself (VexClimb.cs) or his window went from under him: no "Rude." for being dropped. A slip
         // gets a flat, unimpressed look instead, and now and then a word.
         bool quiet = landQuiet, slip = landSlip;
         landQuiet = landSlip = false;
+        if (chuted) { ChuteRemark(quiet, slip); return; }   // the smug look stands in for the unimpressed one
         if (slip) unimpressedAt = now;
         if (quiet)
         {

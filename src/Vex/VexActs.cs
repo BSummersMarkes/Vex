@@ -6,7 +6,7 @@ using Forms = System.Windows.Forms;
 namespace Vex;
 
 /// <summary>Little things Vex does while he's just standing about.</summary>
-enum Act { None, Sip, Phone, Read, Sit, Stretch, Watch, Lunch, Code, Juggle, Climb }
+enum Act { None, Sip, Phone, Read, Sit, Stretch, Watch, Lunch, Code, Juggle, Climb, Jetpack }
 
 /// <summary>One of the things he may do when he's bored: its config id, its name in Setup, and whether it's on by default.</summary>
 record IdleAct(Act Act, string Id, string Name, bool DefaultOn = true);
@@ -28,6 +28,7 @@ static class IdleActs
         new(Act.Watch, "watch", "Check his watch (meeting soon)"),
         new(Act.Juggle, "juggle", "Juggle"),
         new(Act.Climb, "climb", "Climb windows"),
+        new(Act.Jetpack, "jetpack", "Fly about with a jet pack"),
     };
 
     /// <summary>Whether he may do this when bored (config.json IdleActivities, else its default). Anything not in the list is always allowed.</summary>
@@ -102,6 +103,8 @@ public partial class VexWindow
         // Climbing needs a clear edge to go up or down, so the route is found first and he only picks it if there is one.
         var route = ClimbAllowed() ? ClimbRoute(scr) : null;
         if (route != null) options.Add((Act.Climb, 0.8));
+        // Rarer still than juggling, and only with room to fly and nothing else wanting him (VexJetpack.cs).
+        if (JetpackFree() && JetpackRoom(scr) != null) options.Add((Act.Jetpack, 0.3));
         // Only what's switched on in Setup; with nothing left he just stands there and tries again later.
         options.RemoveAll(o => !IdleActs.Enabled(o.Act));
         if (options.Count == 0) { nextAct = now + 12 + rng.NextDouble() * 25; return; }
@@ -129,6 +132,7 @@ public partial class VexWindow
             case Act.Sit: GoSit(scr); break;
             case Act.Juggle: StartJuggle(); break;
             case Act.Climb: if (route != null) GoClimb(route); break;
+            case Act.Jetpack: if (JetpackRoom(scr) is { } room) StartJetpack(room); break;
         }
     }
 
@@ -149,6 +153,9 @@ public partial class VexWindow
             case Act.Climb:
                 if (ClimbRoute(ScreenAt(x)) is not { } route) return "no climbable edge from here";
                 GoClimb(route); break;
+            case Act.Jetpack:
+                if (JetpackRoom(ScreenAt(x)) is not { } room) return "no room to fly from here";
+                StartJetpack(room); break;
             default: Begin(a, a is Act.Sip or Act.Stretch or Act.Watch ? 3 : 15); break;
         }
         return "ok";

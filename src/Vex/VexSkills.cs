@@ -57,11 +57,11 @@ public partial class VexWindow
             "a full-screen presentation or video with nowhere clear to stand, or Hide in Setup",
             Instead: "It's not much to watch."),
         new("fall", "Being dropped",
-            "picked up by the mouse and let go, you fall to the floor and land mildly annoyed",
-            "when @who drags and drops you",
-            Instead: "@who can pick you up and drop you to see it."),
+            "picked up by the mouse and let go, you fall to the floor and land mildly annoyed. From high enough, a small parachute pops open partway down and you drift down gently, swaying, then it folds away and you land with a dry, slightly smug look",
+            "when @who drags and drops you, or you drop off a window top; the parachute only on long drops",
+            Instead: "@who can pick you up and drop you from high up to see it."),
         new("perch", "Perching",
-            "you stand on top of a window, ride along when it moves and stroll along it; if it closes, moves or gets covered you drop down and land with a flat, unimpressed look",
+            "you stand on top of a window, ride along when it moves and stroll along it; if it closes, moves or gets covered you drop down and land with a flat, unimpressed look (or, from high enough, under your parachute and looking smug)",
             "when @who drops you on a window's top edge, or after climbing one",
             Instead: "@who can drop you on top of a window, or ask you to climb."),
 
@@ -98,6 +98,10 @@ public partial class VexWindow
             "you walk to a window's side and climb it hand over hand, mug hooked on your back, and pull yourself onto the top; from a window top, back down a side again",
             "an idle pick, only when there's a clear window edge within reach; you come straight down for the chat, a bubble or a click",
             Cue.AfterChat, v => v.ShowClimb(), On: () => IdleActs.Enabled(Act.Climb)),
+        new("jetpack", "Jet pack",
+            "you put your mug down, strap on a small jet pack, light it with a flame and little smoke puffs, lift off and fly about the desktop for a few seconds with a wobble, sometimes looping the loop, then land by your mug, put the pack away and pick the mug back up",
+            "a rare idle pick, rarer than juggling, only with room to fly clear of the window @who is in; never with the chat open, a nudge waiting, your daemon out, napping, at lunch or in front of a full-screen app; you come straight down for the chat, a nudge or that window",
+            Cue.AfterChat, v => v.ShowJetpack(), On: () => IdleActs.Enabled(Act.Jetpack)),
 
         // His daemon (VexDaemon.cs).
         new("daemon", "Your daemon",

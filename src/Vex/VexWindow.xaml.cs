@@ -15,7 +15,7 @@ using ChatWindow = Vex.LitePanel;   // the lite build's reminders panel stands i
 
 namespace Vex;
 
-enum Mode { Idle, Walking, Dragging, Falling, Sleeping, Hopping, Climbing }
+enum Mode { Idle, Walking, Dragging, Falling, Sleeping, Hopping, Climbing, Flying }   // Flying: the jet pack (VexJetpack.cs)
 
 /// <summary>
 /// The character window. All world positions are in physical screen pixels; the drawing is in DIPs
@@ -137,7 +137,8 @@ public partial class VexWindow : Window
         // Mouse over him or his bubble: stand still so it can be read and clicked.
         hovering = Rig.IsMouseOver || Bubble.IsMouseOver;
 
-        if (now >= nextDodgeCheck && !hovering && !AtLunch && mode is not (Mode.Dragging or Mode.Falling or Mode.Hopping or Mode.Climbing))
+        // (Flying keeps its own eye on the window you're in, and comes down for it: FlyStep, VexJetpack.cs.)
+        if (now >= nextDodgeCheck && !hovering && !AtLunch && mode is not (Mode.Dragging or Mode.Falling or Mode.Hopping or Mode.Climbing or Mode.Flying))
         {
             nextDodgeCheck = now + 0.3;
             CheckSurroundings(scr);
@@ -184,6 +185,10 @@ public partial class VexWindow : Window
 
             case Mode.Climbing:
                 ClimbStep(dt); // up or down a window's side (VexClimb.cs)
+                break;
+
+            case Mode.Flying:
+                FlyStep(dt); // jet pack: on the pad, in the air, or putting it away (VexJetpack.cs)
                 break;
 
             case Mode.Sleeping:
@@ -440,6 +445,7 @@ public partial class VexWindow : Window
     public void ShowNudge(Services.Nudge n)
     {
         if (mode == Mode.Climbing) LetGo(slipped: false);   // never knocks from halfway up a window: down first
+        if (mode == Mode.Flying) JetpackDown("a nudge");     // nor from mid-air: straight back down to his mug
         if (mode == Mode.Sleeping) Wake(quiet: true);
         // At the laptop or at lunch he knocks from his seat (and packs the laptop up first if he's done). Mid-nap, the
         // knock and bubble open his eyes until it's dealt with (VexLunch.cs).
@@ -492,7 +498,8 @@ public partial class VexWindow : Window
     }
 
     /// <summary>Parts drawn in reds that aren't his hoodie (props, mug, eyes): left alone when it's recoloured.</summary>
-    static readonly HashSet<string> NotHoodie = new() { "Book", "Sandwich", "Phone", "Mug", "LunchBox", "Laptop", "Eyes", "Ripple", "Balls", "Outfit" };
+    // (The parachute isn't listed: its darker gores are meant to follow the hoodie colour.)
+    static readonly HashSet<string> NotHoodie = new() { "Book", "Sandwich", "Phone", "Mug", "LunchBox", "Laptop", "Eyes", "Ripple", "Balls", "Outfit", "Jetpack", "JetpackStraps" };
 
     /// <summary>Hoodie colour (and the matching bubble rim and Zzz), plus the speech bubble's light/dark colours.</summary>
     void ApplyAppearance()
@@ -632,6 +639,7 @@ public partial class VexWindow : Window
     {
         if (LunchNapping) LunchBack();   // poked mid-nap: you're evidently back. Eating, he just chats.
         if (mode == Mode.Climbing) LetGo(slipped: false);   // comes down off the wall to talk
+        if (mode == Mode.Flying) JetpackDown("chat");        // or out of the sky
         if (hidden) ToggleHidden();
         if (mode == Mode.Sleeping) Wake(quiet: true);
         HideBubble();
@@ -765,7 +773,7 @@ public partial class VexWindow : Window
     /// Have a nap, or wake him if he's dozing (which also ends a night's sleep, VexNight.cs). Mid-climb he only comes
     /// down (no dozing halfway up a window).
     /// </summary>
-    public void ToggleNap() { if (EndNight()) return; if (mode == Mode.Sleeping) Wake(); else if (mode == Mode.Climbing) LetGo(slipped: false); else Sleep(requested: true); }
+    public void ToggleNap() { if (EndNight()) return; if (mode == Mode.Sleeping) Wake(); else if (mode == Mode.Climbing) LetGo(slipped: false); else if (mode == Mode.Flying) JetpackDown("nap"); else Sleep(requested: true); }
 
     /// <summary>Walk over to the other monitor, if there is one.</summary>
     public void GoToOtherScreen()
@@ -857,6 +865,8 @@ public partial class VexWindow : Window
         if (KnockPose()) { actTurn = 0; actLookY = 0; eyeCap = 1; } // face front, eyes wide: knocking on your side of the glass
         RipplePose();
         AirPose(); // flailing when falling, dangling when carried
+        ChutePose(ref eyeCap, ref actTurn, ref actLookY);     // hanging from the parachute, folding it away, the smug landing (VexParachute.cs)
+        JetpackPose(ref eyeCap, ref actTurn, ref actLookY);   // strapping on, flying about, putting it away (VexJetpack.cs)
 
         // Dangling while dragged.
         Bob.Y = mode == Mode.Dragging ? Math.Sin(now * 9) * 1.5 : 0;
@@ -877,7 +887,7 @@ public partial class VexWindow : Window
             if (mode == Mode.Dragging) eyeScale = Math.Min(eyeScale, 0.6);
             eyeScale = Math.Min(eyeScale, eyeCap);
         }
-        Blink.ScaleY = mode == Mode.Falling ? 1.25 : eyeScale;
+        Blink.ScaleY = mode == Mode.Falling && !ChuteOpen ? 1.25 : eyeScale;   // wide-eyed falling; calm under a parachute
 
         // Head turn (design handoff): the face and eyes squash and slide inside the hood, the hood shifts a
         // touch, and the eyes travel a little less than the face so they read as set back. Keep |turn| <= 40.

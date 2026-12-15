@@ -64,6 +64,7 @@ public partial class VexWindow
 
         act = Act.None; peeking = false;   // lunch beats the laptop: a running build carries on without him
         if (mode == Mode.Climbing) { LetGo(slipped: false); return; }   // down off the wall first; UpdateLunch sits him where he lands
+        if (mode == Mode.Flying) { JetpackDown("lunch"); return; }       // likewise out of the air (VexJetpack.cs)
         var scr = ScreenAt(x);
         if (Perched) { BeginLunch(scr); return; }      // lunch on the window top, then
 
